@@ -1,5 +1,8 @@
 package Entregable;
 
+import java.util.List;
+import java.util.ArrayList;
+
 public class Pedido {
 
     public enum EstadoPedido{
@@ -9,15 +12,13 @@ public class Pedido {
     private int id;
     private Cliente cliente;
     private EstadoPedido estado;
-    private DetallePedido[] detalle;
-    private int totalProducto;
+    private List<DetallePedido> detalles;
 
     public Pedido(int id, Cliente cliente){
         this.id = id;
         this.cliente = cliente;
         this.estado = EstadoPedido.BORRADOR;
-        this.detalle = new DetallePedido[30];
-        this.totalProducto = 0;
+        this.detalles = new ArrayList<>();
     }
 
     public int getId(){
@@ -32,23 +33,19 @@ public class Pedido {
         return estado;
     }
 
-    public void agregarProductos(Producto producto, int cantidad){
+    public void agregarProductos(Producto producto, int cantidad)throws PedidoIvalidoException{
         if(estado != EstadoPedido.BORRADOR){
-            System.out.println("No está en estado borrador");
-            return;
+            throw new PedidoIvalidoException("El pedido no esta en Borrador...");
         }
-
-        if(totalProducto < detalle.length){
-            detalle[totalProducto] = new DetallePedido(producto, cantidad);
-            totalProducto++;
-        }
+        detalles.add(new DetallePedido(producto, cantidad));
+        
     }
 
     private double calcularSubtotal(){
         double subtotal = 0;
 
-        for(int i = 0; i < totalProducto; i++){
-            subtotal += detalle[i].calcularSubtotal();
+        for(DetallePedido d: detalles){
+            subtotal += d.calcularSubtotal();
         }
 
         return subtotal;
@@ -67,20 +64,23 @@ public class Pedido {
         return getSubtotal() - getDescuento();
     }
 
-    public DetallePedido[] getDetalles(){
-        return detalle;
-    }
-
-    public int getTotalDetalles(){
-        return totalProducto;
-    }
-
-    public void confirmarPedido(){
+    public void confirmarPedido()throws PedidoIvalidoException{
+        if(detalles.isEmpty()){
+            throw new PedidoIvalidoException("No se puede confirmar un pedido vacio...");
+        }
         estado = EstadoPedido.CONFIRMADO;
     }
 
     public void cancelarPedido(){
         estado = EstadoPedido.CANCELADO;
+    }
+
+    public List<DetallePedido> getDetalles(){
+        return detalles;
+    }
+
+    public int getTotalDetalles(){
+        return detalles.size();
     }
 }
 
