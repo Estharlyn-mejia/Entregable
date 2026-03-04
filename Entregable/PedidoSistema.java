@@ -1,6 +1,14 @@
 package Entregable;
 
 import java.util.List;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.EOFException;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.time.LocalDate;
 import java.util.ArrayList;
 public class PedidoSistema {
     private List<Producto> productos;
@@ -14,6 +22,16 @@ public class PedidoSistema {
         pedidos = new ArrayList<>();
     }
 
+    public synchronized List<Pedido> getPedidos(){
+        return pedidos;
+    }
+
+
+    public synchronized void agregarProducto( int id, String nombre, double precio, int stock){
+        productos.add(new Producto(id, nombre, precio, stock));
+        guardarProducto();
+    }   
+
     public Producto buscarProductoId(int id)throws ProductoNoEncontradoException{
         for(Producto p: productos){
             if(p.getId() == id){
@@ -22,15 +40,84 @@ public class PedidoSistema {
         }
         throw new ProductoNoEncontradoException("No se encontro el producto");
     }
-    
-    public void agregarProdcuto(int id, String nombre, double precio, int stock){
-        for(Producto p: productos){
-            if(p.getId() == id){
-                System.out.println("Ya existe un producto con este ID...");
-                return;
+
+    public synchronized void guardarCliente(){
+        try(PrintWriter dos = new PrintWriter(new FileOutputStream("Cliente.dat"))){
+
+            for(Cliente c: clientes){
+                dos.println(c.getId() + "|" + c.getNombre() + "|" + (c instanceof ClienteVIP));
             }
+        }catch(Exception e){
+            System.out.println("Error al guardar el cliente: " + e.getMessage());
         }
-        productos.add(new Producto(id, nombre, precio, stock));
+    }
+    
+    public synchronized void guardarProducto(){
+    try(PrintWriter pw = new PrintWriter(new FileOutputStream("Producto.txt"))){
+
+        for(Producto p: productos){
+            pw.println(p.getId() + "|" 
+                    + p.getNombre() + "|" 
+                    + p.getPrecio() + "|" 
+                    + p.getStock());
+        }
+
+    }catch(Exception e){
+        System.out.println("Error al guardar el producto: " + e.getMessage());
+    }
+}
+
+    public synchronized void cargarClientes(){
+        clientes.clear();
+
+        try(DataInputStream dis =
+            new DataInputStream(new FileInputStream("Cliente.dat"))){
+
+            while(true){
+                int id = dis.readInt();
+                String nombre = dis.readUTF();
+                boolean esVIP = dis.readBoolean();
+
+                if(esVIP)
+                    clientes.add(new ClienteVIP(id,nombre));
+                else
+                    clientes.add(new ClienteRegular(id,nombre));
+            }
+
+        } catch(EOFException e){
+            System.out.println("Clientes cargados correctamente.");
+        } catch(IOException e){
+            System.out.println("No se pudo cargar clientes.");
+        }
+    }
+
+    public synchronized void guardarPedido(){
+        try(PrintWriter pw = new PrintWriter(new FileOutputStream("Pedido.dat"))){
+
+            for(Pedido p: pedidos){
+                pw.println(p.getId() + "| " + p.getCliente().getId() + "| " + p.getEstado() + "| " + p.calcularTotalFinal());
+            }
+        }catch(Exception e){
+            System.out.println("Error al guardar el pedido: " + e.getMessage());
+        }
+    }
+
+    public synchronized void generarReporte(){
+        try(PrintWriter pw = new PrintWriter(new FileOutputStream("Pedido.txt"))){
+
+            pw.println("REPORTE DEL SISTEMA");
+            pw.println("Fecha: " + LocalDate.now());
+            pw.println("Total de productos: " + productos.size());
+            pw.println("Total de clientes: " + clientes.size());
+
+            long confirmados = pedidos.stream().filter(p -> p.getEstado() == Pedido.EstadoPedido.CONFIRMADO).count();
+
+            long pro = pedidos.stream().filter(p -> p.getEstado() == Pedido.EstadoPedido.PROCESANDO).count();
+            pw.println("Pedidos confirmados: " + confirmados);
+            pw.println("Procesados: "+ pro);
+        }catch(IOException e){
+            System.out.println("Error al generar el reporte: " + e.getMessage());
+        }
     }
     
     public Cliente buscarClienteId(int id){
@@ -42,14 +129,9 @@ public class PedidoSistema {
         return null;
     }
     
-    public void agregarCliente(int id, String nombre){
-        for(Cliente c: clientes){
-            if(c.getId() == id){
-                System.out.println("Ya existe un producto con ese ID");
-                return;
-            }
-        }
+    public synchronized void agregarCliente(int id, String nombre){
         clientes.add(new ClienteRegular(id, nombre));
+        guardarCliente();
     }
     
     public void agregarClienteVIP(int id, String nombre){

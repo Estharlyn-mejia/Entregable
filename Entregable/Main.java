@@ -8,11 +8,11 @@ public class Main {
 
         Scanner sc = new Scanner(System.in);
         PedidoSistema ejecutar = new PedidoSistema();
-
+        
         int opcion;
 
         do{
-            System.out.println("\t ---Sistema de gestion de pedido---");
+            System.out.println("\n\t ---Sistema de gestion de pedido---");
             System.out.println("1. Registrar producto");
             System.out.println("2. Registrar cliente");
             System.out.println("3. Crear pedido");
@@ -25,6 +25,8 @@ public class Main {
             System.out.print("Cual opcion desea: ");
 
             opcion = sc.nextInt();
+            sc.nextLine();
+
             try{
 
                 switch (opcion) {
@@ -43,7 +45,7 @@ public class Main {
                         System.out.print("Stock: ");
                         int stock = sc.nextInt();
     
-                        ejecutar.agregarProdcuto(idProd, nombreProd, precio, stock);
+                        ejecutar.agregarProducto(idProd, nombreProd, precio, stock);
                         System.out.println("Producto registrado.");
                         break;
     

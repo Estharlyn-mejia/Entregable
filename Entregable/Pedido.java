@@ -6,7 +6,7 @@ import java.util.ArrayList;
 public class Pedido {
 
     public enum EstadoPedido{
-        CONFIRMADO, CANCELADO, BORRADOR
+        CONFIRMADO, CANCELADO, BORRADOR, PROCESANDO
     }
 
     private int id;
@@ -19,6 +19,10 @@ public class Pedido {
         this.cliente = cliente;
         this.estado = EstadoPedido.BORRADOR;
         this.detalles = new ArrayList<>();
+    }
+
+    public void setEstado(EstadoPedido estado){
+        this.estado = estado;
     }
 
     public int getId(){
